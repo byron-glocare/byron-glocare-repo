@@ -8,8 +8,6 @@ import {
   FileText,
   Film,
   FlaskConical,
-  GraduationCap,
-  Hospital,
   Inbox,
   LayoutDashboard,
   Megaphone,
@@ -20,7 +18,6 @@ import {
   School,
   Settings,
   ShieldCheck,
-  Stethoscope,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -46,13 +43,12 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "요양보호",
+    // 요양 업무는 새 요양 어드민(careadmin.glocare.co.kr)으로 옮겼다(2026-11 전환).
+    // 여기서는 교육생 · 요양보호사 · 교육원 · 요양원 · 정산 메뉴를 가리고, 지난 문자 기록을 볼 수 있게 알림 발송만 남긴다.
+    // 가린 화면의 주소(/customers 등)는 그대로 열린다 — 옛 기록을 확인할 때만 쓴다.
     items: [
-      { href: "/customers", label: "교육생", icon: Users },
-      { href: "/care-workers", label: "요양보호사", icon: Stethoscope },
-      { href: "/training-centers", label: "교육원", icon: GraduationCap },
-      { href: "/care-homes", label: "요양원", icon: Hospital },
-      { href: "/sms", label: "알림 발송", icon: MessageSquare },
-      { href: "/settlements", label: "정산", icon: Receipt },
+      { href: "https://careadmin.glocare.co.kr", label: "새 요양 어드민으로", icon: Users },
+      { href: "/sms", label: "알림 발송(지난 기록)", icon: MessageSquare },
     ],
   },
   {
