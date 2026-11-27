@@ -228,6 +228,8 @@ function DepartmentCard({
           </label>
           <Text label="학부" name="info_faculty" defaultValue={sd.info.faculty ?? ""} placeholder="예: 보건" />
           <Text label="트랙" name="info_track" defaultValue={sd.info.track ?? ""} placeholder="예: 영어트랙" />
+          <Text label="학부 (VI)" name="info_faculty_vi" defaultValue={sd.info.faculty_vi ?? ""} placeholder="PDF 베트남어판" />
+          <Text label="트랙 (VI)" name="info_track_vi" defaultValue={sd.info.track_vi ?? ""} placeholder="PDF 베트남어판" />
           <Num label="년수" name="info_years" defaultValue={sd.info.years ?? null} min={1} max={6} />
           <Text label="정원" name="info_capacity" defaultValue={sd.info.capacity == null ? "" : String(sd.info.capacity)} placeholder="숫자 또는 '약간명'" />
           <label className="flex flex-col gap-1">
@@ -282,6 +284,9 @@ function DepartmentCard({
               <Text label="주간 시간표" name="lp_weekly_schedule" defaultValue={lp.weekly_schedule ?? ""} placeholder="예: 월-금 09:00-13:00" />
               <Text label="비자" name="lp_visa_type" defaultValue={lp.visa_type ?? ""} placeholder="D-4" />
               <Text label="연장 비자" name="lp_visa_extension" defaultValue={lp.visa_extension ?? ""} placeholder="예: 학기마다 연장" />
+              <Text label="주간 시간표 (VI)" name="lp_weekly_schedule_vi" defaultValue={lp.weekly_schedule_vi ?? ""} placeholder="PDF 베트남어판" />
+              <Text label="비자 (VI)" name="lp_visa_type_vi" defaultValue={lp.visa_type_vi ?? ""} placeholder="PDF 베트남어판" />
+              <Text label="연장 비자 (VI)" name="lp_visa_extension_vi" defaultValue={lp.visa_extension_vi ?? ""} placeholder="PDF 베트남어판" />
             </div>
           </Section>
         ) : null}

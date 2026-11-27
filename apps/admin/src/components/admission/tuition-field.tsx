@@ -96,6 +96,7 @@ export function TuitionField({
   const [payMethod, setPayMethod] = useState<string>(
     initial?.payment_method ?? ""
   );
+  const [payMethodVi, setPayMethodVi] = useState<string>(initial?.payment_method_vi ?? "");
   const [notes, setNotes] = useState<string>(initial?.notes ?? "");
 
   // 학과별 등록금
@@ -171,7 +172,7 @@ export function TuitionField({
           }))
         : undefined,
     payment_method: payMethod || undefined,
-    payment_method_vi: payMethod ? initial?.payment_method_vi || undefined : undefined,
+    payment_method_vi: payMethod ? payMethodVi.trim() || undefined : undefined,
     refund_policy: Object.keys(refundNorm).length > 0 ? refundNorm : undefined,
     notes: notes || undefined,
   });
@@ -465,6 +466,12 @@ export function TuitionField({
           value={payMethod}
           onChange={setPayMethod}
           placeholder="예: 계좌이체"
+        />
+        <FieldText
+          label="결제 방법 (VI)"
+          value={payMethodVi}
+          onChange={setPayMethodVi}
+          placeholder="모집요강 PDF 베트남어판"
         />
         <FieldText
           label="등록금 메모"

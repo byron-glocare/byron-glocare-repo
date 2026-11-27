@@ -48,7 +48,7 @@ export default async function FormDocDetailPage({
   const { data: form } = await supabase
     .from("study_admission_form_files")
     .select(
-      "id, university_id, key, name_ko, file_url, file_name, mime_type, notes, uploaded_at, is_current, department_name, spec_department_id, required_data_type_keys, applies_to_terms, applies_to_department_ids, essay_questions, field_overlays, label_mapping, slot_mapping, is_essay, essay_sections"
+      "id, university_id, key, name_ko, name_vi, file_url, file_name, mime_type, notes, uploaded_at, is_current, department_name, spec_department_id, required_data_type_keys, applies_to_terms, applies_to_department_ids, essay_questions, field_overlays, label_mapping, slot_mapping, is_essay, essay_sections"
     )
     .eq("id", formFileId)
     .maybeSingle();
@@ -216,6 +216,7 @@ export default async function FormDocDetailPage({
             university_name: uni?.name_ko ?? `대학 #${form.university_id}`,
             key: form.key,
             name_ko: form.name_ko,
+            name_vi: form.name_vi ?? null,
             file_url: form.file_url,
             file_name: form.file_name,
             department_name: form.department_name,

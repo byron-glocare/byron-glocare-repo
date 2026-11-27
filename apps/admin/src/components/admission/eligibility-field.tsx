@@ -14,7 +14,7 @@ export type AlternativePath = {
     | "health_science_degree"
     | "elder_care_career";
   level?: string;
-  /** 모집요강 PDF 베트남어판 (KAN-42) — 이 화면에선 고치지 않고 보존만 */
+  /** 모집요강 PDF 베트남어판 (KAN-42) */
   name_vi?: string;
   level_vi?: string;
   name?: string;
@@ -467,7 +467,7 @@ export function EligibilityField({
               {altPaths.map((p, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-2 rounded-md border bg-background p-2"
+                  className="flex flex-wrap items-center gap-2 rounded-md border bg-background p-2"
                 >
                   <select
                     value={p.type}
@@ -518,6 +518,26 @@ export function EligibilityField({
                     }
                     placeholder="설명"
                     className="flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                  />
+                  {p.name ? (
+                    <input
+                      type="text"
+                      value={p.name_vi ?? ""}
+                      onChange={(e) =>
+                        setAltPaths(altPaths.map((x, i) => (i === idx ? { ...x, name_vi: e.target.value } : x)))
+                      }
+                      placeholder={`이름 (VI) — ${p.name}`}
+                      className="w-56 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                    />
+                  ) : null}
+                  <input
+                    type="text"
+                    value={p.level_vi ?? ""}
+                    onChange={(e) =>
+                      setAltPaths(altPaths.map((x, i) => (i === idx ? { ...x, level_vi: e.target.value } : x)))
+                    }
+                    placeholder="등급/이수 (VI)"
+                    className="w-36 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
                   />
                   <Button
                     type="button"

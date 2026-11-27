@@ -104,6 +104,9 @@ export async function saveSpecDepartmentAction(
       ...prevInfo,
       faculty: String(formData.get("info_faculty") ?? "").trim() || null,
       track: String(formData.get("info_track") ?? "").trim() || null,
+      // 모집요강 PDF 베트남어판 (KAN-42)
+      faculty_vi: String(formData.get("info_faculty_vi") ?? "").trim() || null,
+      track_vi: String(formData.get("info_track_vi") ?? "").trim() || null,
       years: numOrNull(formData.get("info_years")),
       capacity: (() => {
         const raw = String(formData.get("info_capacity") ?? "").trim();
@@ -121,8 +124,6 @@ export async function saveSpecDepartmentAction(
     if (sd.kind === "language") {
       const strOrNull = (k: string): string | null => String(formData.get(k) ?? "").trim() || null;
       const lp: NonNullable<DepartmentInfo["language_program"]> = {};
-      // 베트남어 칸(모집요강 PDF, KAN-42)은 이 화면에서 고치지 않으므로 그대로 둔다 — 한국어가 있을 때만
-      const prevLp = prevInfo.language_program ?? {};
       const nums = [
         ["hours_per_semester", "lp_hours_per_semester"],
         ["hours_per_week", "lp_hours_per_week"],
@@ -141,7 +142,8 @@ export async function saveSpecDepartmentAction(
         const s = strOrNull(field);
         if (s) {
           lp[key] = s;
-          const vi = prevLp[`${key}_vi` as const];
+          // 모집요강 PDF 베트남어판 (KAN-42) — 한국어가 있을 때만
+          const vi = strOrNull(`${field}_vi`);
           if (vi) lp[`${key}_vi` as const] = vi;
         }
       }

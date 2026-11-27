@@ -32,6 +32,8 @@ type FormDoc = {
   university_name: string;
   key: string;
   name_ko: string;
+  /** 모집요강 PDF 베트남어판 이름 (KAN-42) */
+  name_vi: string | null;
   file_url: string;
   file_name: string;
   /** 옛 표시용 컬럼 */
@@ -79,6 +81,7 @@ export function FormDocDetail({
   const upSubmitted = useRef(false);
 
   const [nameKo, setNameKo] = useState(form.name_ko);
+  const [nameVi, setNameVi] = useState(form.name_vi ?? "");
   const [notes, setNotes] = useState(form.notes ?? "");
   const [specDeptId, setSpecDeptId] = useState(form.spec_department_id ?? "");
 
@@ -146,6 +149,7 @@ export function FormDocDetail({
         fd.set("form_file_id", form.id);
         fd.set("university_id", String(form.university_id));
         fd.set("name_ko", nameKo);
+        fd.set("name_vi", nameVi);
         fd.set("notes", notes);
         if (specDeptId !== (form.spec_department_id ?? "")) {
           fd.set("spec_department_id", specDeptId);
@@ -197,6 +201,10 @@ export function FormDocDetail({
                 모집요강 제출서류에서 선택하거나 직접 입력
               </span>
             ) : null}
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium">서류명 (베트남어)</span>
+            <Input value={nameVi} onChange={(e) => setNameVi(e.target.value)} placeholder="모집요강 PDF 베트남어판에 나가는 이름" />
           </label>
 
           <label className="flex flex-col gap-1.5">

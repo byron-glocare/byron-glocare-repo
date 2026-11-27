@@ -159,6 +159,7 @@ export async function uploadFormFileAction(
     university_id: number;
     key: StudyAdmissionFormFileInsert["key"];
     name_ko: string;
+    name_vi: string | null;
     department_name: string | null;
     spec_department_id: string | null;
     is_current: boolean;
@@ -174,7 +175,7 @@ export async function uploadFormFileAction(
     const { data: old } = await supabase
       .from("study_admission_form_files")
       .select(
-        "id, university_id, key, name_ko, department_name, spec_department_id, is_current, superseded_by, notes, required_data_type_keys, applies_to_terms, applies_to_department_ids, is_essay, essay_sections"
+        "id, university_id, key, name_ko, name_vi, department_name, spec_department_id, is_current, superseded_by, notes, required_data_type_keys, applies_to_terms, applies_to_department_ids, is_essay, essay_sections"
       )
       .eq("id", data.replaces_form_file_id)
       .maybeSingle();
@@ -294,6 +295,7 @@ export async function uploadFormFileAction(
         spec_department_id: replaced.spec_department_id,
         key: replaced.key,
         name_ko: replaced.name_ko,
+        name_vi: replaced.name_vi,
         file_url: publicUrl,
         file_name: data.file_name,
         size_bytes: data.file_size,
@@ -912,6 +914,8 @@ export async function updateFormFileDetailAction(
 
   // 옛 컬럼(applies_to_*)은 폼에 들어 있을 때만 그대로 저장 — 묶음·판단에는 쓰지 않는다.
   const patch: Database["public"]["Tables"]["study_admission_form_files"]["Update"] = { name_ko, notes };
+  // 모집요강 PDF 베트남어판 이름 (KAN-42) — 폼에 있을 때만
+  if (formData.has("name_vi")) patch.name_vi = String(formData.get("name_vi") ?? "").trim() || null;
   if (formData.has("applies_to_terms")) patch.applies_to_terms = parseStrArr("applies_to_terms");
   if (formData.has("applies_to_department_ids")) {
     patch.applies_to_department_ids = parseStrArr("applies_to_department_ids")
