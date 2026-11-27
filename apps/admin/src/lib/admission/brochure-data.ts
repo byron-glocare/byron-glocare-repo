@@ -68,7 +68,7 @@ type Elig = {
   gpa_scale?: string | null;
   korean_proficiency?: {
     topik_min_default?: number | null;
-    alternative_paths?: Array<{ type?: string; level?: string; name?: string; description?: string }>;
+    alternative_paths?: Array<{ type?: string; level?: string; name?: string; description?: string; name_vi?: string; level_vi?: string }>;
     post_admission_requirement?: string | null;
   };
   english_proficiency?: { minimums?: Record<string, number | string> } | null;
@@ -89,6 +89,7 @@ type Tuition = {
   insurance_per_year?: number | null;
   other_fees?: Array<{ name?: string; name_vi?: string; amount?: number; notes?: string }>;
   payment_method?: string;
+  payment_method_vi?: string;
 };
 type Scholarship = {
   name?: string;
@@ -135,8 +136,9 @@ const viOnly = (s: string | null | undefined): string | null => {
   const t = clean(s);
   return t && !hasHangul(t) ? t : null;
 };
-/** 그 언어판에 넣을 수 있는 자유 입력 — 입력값이 대부분 한국어라 한국어판은 그대로 */
-const local = (t: BrochureText, s: string | null | undefined): string | null => (t.lang === "ko" ? clean(s) : viOnly(s));
+/** 그 언어판에 넣을 자유 입력 — 한국어판은 원문, 베트남어판은 베트남어 칸(없으면 원문이 한국어가 아닐 때만) */
+const local = (t: BrochureText, s: string | null | undefined, vi?: string | null): string | null =>
+  t.lang === "ko" ? clean(s) : clean(vi) ?? viOnly(s);
 /** 학과별 소개 문구는 베트남어로만 입력받는다 → 한국어판에는 넣지 않는다 */
 const copyOf = (sd: SpecDepartment, t: BrochureText): BrochureTextVi => (t.lang === "vi" ? sd.info.brochure_vi ?? {} : {});
 
@@ -156,9 +158,9 @@ function eligibilityBlocks(sd: SpecDepartment, specElig: Elig | null, t: Brochur
   const topik = t.topik(e.korean_proficiency?.topik_min_default ?? sd.info.korean_min_topik ?? null);
   const alts = (e.korean_proficiency?.alternative_paths ?? [])
     .map((a) => {
-      const base = (a.type && t.altPath[a.type]) || local(t, a.name) || null;
+      const base = (a.type && t.altPath[a.type]) || local(t, a.name, a.name_vi) || null;
       if (!base) return null;
-      const lv = local(t, a.level);
+      const lv = local(t, a.level, a.level_vi);
       return lv ? `${base} (${lv})` : base;
     })
     .filter((x): x is string => !!x);
@@ -185,11 +187,11 @@ function eligibilityBlocks(sd: SpecDepartment, specElig: Elig | null, t: Brochur
       lp.weeks_per_semester != null ? t.lp.weeks(lp.weeks_per_semester) : null,
     ].filter(Boolean);
     if (load.length) lpRows.push({ label: L.program, value: load.join(" · ") });
-    const sched = local(t, lp.weekly_schedule);
+    const sched = local(t, lp.weekly_schedule, lp.weekly_schedule_vi);
     if (sched) lpRows.push({ label: t.lp.schedule, value: sched });
-    const visa = local(t, lp.visa_type);
+    const visa = local(t, lp.visa_type, lp.visa_type_vi);
     if (visa) lpRows.push({ label: t.lp.visa, value: visa });
-    const ext = local(t, lp.visa_extension);
+    const ext = local(t, lp.visa_extension, lp.visa_extension_vi);
     if (ext) lpRows.push({ label: t.lp.visaExtension, value: ext });
     if (lpRows.length) blocks.push({ type: "rows", title: L.program, rows: lpRows });
   }
@@ -223,7 +225,7 @@ function tuitionBlocks(sd: SpecDepartment, dormDefault: string | null, text: Bro
     const name = text.lang === "vi" ? clean(f.name_vi) ?? viOnly(f.name) : clean(f.name);
     if (name && f.amount != null) rows.push({ label: name, value: fmtMoney(f.amount, cur)! });
   }
-  const pay = local(text, t.payment_method);
+  const pay = local(text, t.payment_method, t.payment_method_vi);
   if (pay) rows.push({ label: text.fee.payment_method, value: pay });
 
   const blocks: BrochureBlock[] = [];
@@ -376,9 +378,9 @@ export async function loadBrochure(
     const region = clean(lang === "ko" ? uni?.region_ko : uni?.region_vi);
     if (region) facts.push(`${L.region}: ${region}`);
     if (sd.kind === "regular" && sd.info.years) facts.push(L.years(sd.info.years));
-    const faculty = local(t, sd.info.faculty);
+    const faculty = local(t, sd.info.faculty, sd.info.faculty_vi);
     if (faculty) facts.push(faculty);
-    const track = local(t, sd.info.track);
+    const track = local(t, sd.info.track, sd.info.track_vi);
     if (track) facts.push(track);
 
     const raw: BrochureSection[] = [

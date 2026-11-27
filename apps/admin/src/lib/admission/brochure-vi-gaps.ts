@@ -7,7 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database";
-import { hasHangul } from "./brochure-text";
+import { ALT_PATH_VI, hasHangul } from "./brochure-text";
 import { expandItem, loadDocCatalog } from "./spec-doc-items";
 import { loadDocItemRowsByDepartment, loadFormFilesByDepartment, loadSpecDepartments } from "./spec-departments";
 
@@ -30,7 +30,11 @@ export type ViTarget =
   | { kind: "other_fee"; sdId: string; index: number }
   | { kind: "form"; formId: string }
   | { kind: "doc_standard"; key: string }
-  | { kind: "doc_guide"; sdId: string; itemKey: string };
+  | { kind: "doc_guide"; sdId: string; itemKey: string }
+  /** 요강 학과 JSON 열 안의 칸 — 계열·트랙·어학연수·납부 방법·학과 자격 (KAN-42) */
+  | { kind: "dept_json"; sdId: string; column: "info" | "tuition" | "eligibility"; path: Array<string | number> }
+  /** 요강 공통 자격 — 학과 자격이 비었을 때 PDF 가 쓰는 것 */
+  | { kind: "spec_eligibility"; path: Array<string | number> };
 
 export type ViGap = {
   id: string;
@@ -55,7 +59,7 @@ const SCH_LABEL: Record<keyof typeof SCHOLARSHIP_VI_FIELDS, string> = {
 
 /** dept: 요강 학과 id 또는 "all"(활성 학과 전부) — 모집요강 PDF 화면과 같은 범위 */
 export async function loadBrochureViGaps(supabase: Client, specId: string, dept: string): Promise<ViGap[]> {
-  const { data: spec } = await supabase.from("study_admission_specs").select("university_id").eq("id", specId).maybeSingle();
+  const { data: spec } = await supabase.from("study_admission_specs").select("university_id, eligibility").eq("id", specId).maybeSingle();
   if (!spec) return [];
   const [{ data: uni }, departments, rowsByDept, filesByDept, catalog] = await Promise.all([
     supabase
@@ -92,6 +96,37 @@ export async function loadBrochureViGaps(supabase: Client, specId: string, dept:
     if (needs(sd.name_ko, sd.name_vi))
       add({ id: `dept:${sd.department_id}`, group: "학과 이름", where: "학과 이름", ko: sd.name_ko, target: { kind: "department", departmentId: sd.department_id } });
 
+    // 학과 정보 — 계열 · 트랙
+    const info = sd.info as Record<string, unknown>;
+    for (const [k, label] of [["faculty", "계열"], ["track", "트랙"]] as const) {
+      if (needs(info[k], info[`${k}_vi`]))
+        add({ id: `info:${sd.id}:${k}`, group: "학과 정보", where: `${dn} · ${label}`, ko: info[k] as string, target: { kind: "dept_json", sdId: sd.id, column: "info", path: [`${k}_vi`] } });
+    }
+    // 어학연수 프로그램
+    if (sd.kind === "language") {
+      const lp = (info.language_program ?? {}) as Record<string, unknown>;
+      for (const [k, label] of [["weekly_schedule", "어학연수 수업 시간"], ["visa_type", "어학연수 비자"], ["visa_extension", "어학연수 비자 연장"]] as const) {
+        if (needs(lp[k], lp[`${k}_vi`]))
+          add({ id: `lp:${sd.id}:${k}`, group: "학과 정보", where: `${dn} · ${label}`, ko: lp[k] as string, target: { kind: "dept_json", sdId: sd.id, column: "info", path: ["language_program", `${k}_vi`] } });
+      }
+    }
+    // 지원 자격 — 한국어 대체 인정(직접 적은 이름 · 수준). 학과 자격이 없으면 요강 공통 자격
+    const ownElig = sd.eligibility && Object.keys(sd.eligibility).length > 0 ? sd.eligibility : null;
+    const elig = (ownElig ?? spec.eligibility ?? {}) as { korean_proficiency?: { alternative_paths?: Array<Record<string, unknown>> } };
+    (elig.korean_proficiency?.alternative_paths ?? []).forEach((a, i) => {
+      const fields: Array<[string, string]> = [["level", "한국어 대체 인정 수준"]];
+      if (!(typeof a.type === "string" && ALT_PATH_VI[a.type])) fields.unshift(["name", "한국어 대체 인정 이름"]);
+      for (const [k, label] of fields) {
+        if (!needs(a[k], a[`${k}_vi`])) continue;
+        const path = ["korean_proficiency", "alternative_paths", i, `${k}_vi`];
+        add(
+          ownElig
+            ? { id: `elig:${sd.id}:${i}:${k}`, group: "지원 자격", where: `${dn} · ${label}`, ko: a[k] as string, target: { kind: "dept_json", sdId: sd.id, column: "eligibility", path } }
+            : { id: `specelig:${i}:${k}`, group: "지원 자격", where: `요강 공통 · ${label}`, ko: a[k] as string, target: { kind: "spec_eligibility", path } }
+        );
+      }
+    });
+
     // 장학금
     (sd.scholarships as Array<Record<string, unknown>>).forEach((s, index) => {
       if (!s) return;
@@ -108,11 +143,13 @@ export async function loadBrochureViGaps(supabase: Client, specId: string, dept:
     });
 
     // 학비 — 계열별 이름 · 기타 비용 이름
-    const t = sd.tuition as { tuition_by_faculty?: Record<string, number>; tuition_by_faculty_vi?: Record<string, string>; other_fees?: Array<{ name?: string; name_vi?: string }> };
+    const t = sd.tuition as { tuition_by_faculty?: Record<string, number>; tuition_by_faculty_vi?: Record<string, string>; other_fees?: Array<{ name?: string; name_vi?: string }>; payment_method?: string; payment_method_vi?: string };
     for (const k of Object.keys(t.tuition_by_faculty ?? {})) {
       if (needs(k, t.tuition_by_faculty_vi?.[k]))
         add({ id: `fac:${sd.id}:${k}`, group: "학비", where: `${dn} · 계열별 학비 이름`, ko: k, target: { kind: "faculty_fee", sdId: sd.id, key: k } });
     }
+    if (needs(t.payment_method, t.payment_method_vi))
+      add({ id: `pay:${sd.id}`, group: "학비", where: `${dn} · 납부 방법`, ko: t.payment_method as string, target: { kind: "dept_json", sdId: sd.id, column: "tuition", path: ["payment_method_vi"] } });
     (t.other_fees ?? []).forEach((f, index) => {
       if (needs(f?.name, f?.name_vi))
         add({ id: `fee:${sd.id}:${index}`, group: "학비", where: `${dn} · 기타 비용 이름`, ko: f.name as string, target: { kind: "other_fee", sdId: sd.id, index } });

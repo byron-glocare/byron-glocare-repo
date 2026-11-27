@@ -37,6 +37,8 @@ export type Tuition = {
   insurance_per_year?: number | null;
   other_fees?: OtherFee[];
   payment_method?: string;
+  /** 모집요강 PDF 베트남어판 (KAN-42) — 이 화면에선 고치지 않고 보존만 */
+  payment_method_vi?: string;
   refund_policy?: RefundPolicy;
   notes?: string;
 };
@@ -169,6 +171,7 @@ export function TuitionField({
           }))
         : undefined,
     payment_method: payMethod || undefined,
+    payment_method_vi: payMethod ? initial?.payment_method_vi || undefined : undefined,
     refund_policy: Object.keys(refundNorm).length > 0 ? refundNorm : undefined,
     notes: notes || undefined,
   });

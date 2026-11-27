@@ -121,6 +121,8 @@ export async function saveSpecDepartmentAction(
     if (sd.kind === "language") {
       const strOrNull = (k: string): string | null => String(formData.get(k) ?? "").trim() || null;
       const lp: NonNullable<DepartmentInfo["language_program"]> = {};
+      // 베트남어 칸(모집요강 PDF, KAN-42)은 이 화면에서 고치지 않으므로 그대로 둔다 — 한국어가 있을 때만
+      const prevLp = prevInfo.language_program ?? {};
       const nums = [
         ["hours_per_semester", "lp_hours_per_semester"],
         ["hours_per_week", "lp_hours_per_week"],
@@ -137,7 +139,11 @@ export async function saveSpecDepartmentAction(
       ] as const;
       for (const [key, field] of strs) {
         const s = strOrNull(field);
-        if (s) lp[key] = s;
+        if (s) {
+          lp[key] = s;
+          const vi = prevLp[`${key}_vi` as const];
+          if (vi) lp[`${key}_vi` as const] = vi;
+        }
       }
       if (Object.keys(lp).length > 0) info.language_program = lp;
       else delete info.language_program;

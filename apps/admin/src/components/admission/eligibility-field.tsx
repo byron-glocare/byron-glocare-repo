@@ -14,6 +14,9 @@ export type AlternativePath = {
     | "health_science_degree"
     | "elder_care_career";
   level?: string;
+  /** 모집요강 PDF 베트남어판 (KAN-42) — 이 화면에선 고치지 않고 보존만 */
+  name_vi?: string;
+  level_vi?: string;
   name?: string;
   description?: string;
   notes?: string | null;
@@ -249,6 +252,8 @@ export function EligibilityField({
       name: p.name || undefined,
       description: p.description || undefined,
       notes: p.notes || null,
+      name_vi: p.name_vi || undefined,
+      level_vi: p.level_vi || undefined,
     })),
     post_admission_requirement: postAdmissionReq || null,
   };

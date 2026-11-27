@@ -27,8 +27,11 @@ export type SpecDepartmentKind = "language" | "regular";
 
 export type DepartmentInfo = {
   faculty?: string | null;
+  /** 모집요강 PDF 베트남어판 (KAN-42) */
+  faculty_vi?: string | null;
   name?: string;
   track?: string | null;
+  track_vi?: string | null;
   program_kind?: "language" | "degree" | null;
   degree?: string | null;
   years?: number | null;
@@ -61,6 +64,10 @@ export type LanguageProgramInfo = {
   weekly_schedule?: string | null;
   visa_type?: string | null;
   visa_extension?: string | null;
+  /** 모집요강 PDF 베트남어판 (KAN-42) */
+  weekly_schedule_vi?: string | null;
+  visa_type_vi?: string | null;
+  visa_extension_vi?: string | null;
 };
 
 export type SpecDepartment = {
