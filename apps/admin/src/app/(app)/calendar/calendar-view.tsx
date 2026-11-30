@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,45 @@ export function CalendarView({
   const [checkedStages, setCheckedStages] = useState<Set<StageKey>>(() => new Set(stages.map((s) => s.key)));
   const [month, setMonth] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }));
   const [selected, setSelected] = useState(today);
+  /** 칸을 눌렀을 때 그 자리에 뜨는 확대 창 — 칸에서 잘린 일정 글자를 전부 보여 준다 */
+  const [pop, setPop] = useState<{ date: string; style: React.CSSProperties } | null>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pop) return;
+    const close = () => setPop(null);
+    const onDown = (ev: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(ev.target as Node)) close();
+    };
+    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && close();
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [pop]);
+
+  const openCell = (date: string, el: HTMLElement, count: number) => {
+    setSelected(date);
+    if (count === 0) {
+      setPop(null);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const W = Math.min(340, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - W - 8));
+    const below = window.innerHeight - r.top - 8;
+    const style: React.CSSProperties =
+      below >= 260
+        ? { left, top: r.top, width: W, maxHeight: below }
+        : { left, bottom: window.innerHeight - r.bottom, width: W, maxHeight: r.bottom - 8 };
+    setPop({ date, style });
+  };
 
   const colorOf = useMemo(() => {
     const ids = Array.from(new Set(items.map((i) => i.universityId)));
@@ -244,8 +283,13 @@ export function CalendarView({
                   key={c.date}
                   role="button"
                   tabIndex={0}
-                  onClick={() => setSelected(c.date)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSelected(c.date)}
+                  onClick={(ev) => openCell(c.date, ev.currentTarget, list.length)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") {
+                      ev.preventDefault();
+                      openCell(c.date, ev.currentTarget, list.length);
+                    }
+                  }}
                   className={cn(
                     "min-h-28 cursor-pointer border-border p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     i % 7 !== 6 && "border-r",
@@ -289,6 +333,45 @@ export function CalendarView({
           </div>
         </div>
 
+        {pop ? (
+          <div
+            ref={popRef}
+            role="dialog"
+            aria-label={`${Number(pop.date.slice(5, 7))}월 ${Number(pop.date.slice(8, 10))}일 일정`}
+            className="fixed z-50 flex flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg"
+            style={pop.style}
+          >
+            <div className="flex items-center justify-between border-b border-border px-3 py-2">
+              <span className="text-sm font-semibold">
+                {Number(pop.date.slice(5, 7))}월 {Number(pop.date.slice(8, 10))}일{" "}
+                <span className="font-normal text-muted-foreground">({(byDate.get(pop.date) ?? []).length})</span>
+              </span>
+              <button type="button" onClick={() => setPop(null)} aria-label="닫기" className="rounded p-0.5 text-muted-foreground hover:bg-muted">
+                <X className="size-4" />
+              </button>
+            </div>
+            <ul className="divide-y divide-border overflow-y-auto">
+              {(byDate.get(pop.date) ?? []).map((e) => (
+                <li key={e.id} className="flex gap-2 px-3 py-2">
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(e.universityId) }} />
+                  <div className="min-w-0 flex-1">
+                    <div className={cn("break-keep text-sm leading-snug", isDeadline(e) && "font-medium text-destructive")}>
+                      {chipText(e)}
+                      {e.time ? ` ${e.time}` : ""}
+                    </div>
+                    <div className="break-keep text-xs text-muted-foreground">
+                      {deptText(e)} · {e.termLabel}
+                    </div>
+                  </div>
+                  <Link href={`/admissions/specs/${e.specId}`} className="shrink-0 self-start text-xs text-primary hover:underline">
+                    모집요강
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {/* 고른 날짜의 일정 */}
         <div className="rounded-lg border border-border">
           <div className="border-b border-border px-4 py-2.5 text-sm font-semibold">
@@ -308,7 +391,7 @@ export function CalendarView({
                       {e.time ? ` ${e.time}` : ""}
                       {e.round ? <span className="ml-1.5 font-normal text-muted-foreground">{e.round}</span> : null}
                     </div>
-                    <div className="truncate text-xs text-muted-foreground">
+                    <div className="break-keep text-xs text-muted-foreground">
                       {e.university}
                       {e.isLanguage ? " 어학당" : ""} · {deptText(e)} · {e.termLabel}
                     </div>
