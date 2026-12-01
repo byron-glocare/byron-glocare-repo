@@ -20,6 +20,9 @@ export async function updateSession(request: NextRequest) {
   }
   if (isShareLink) return NextResponse.next({ request });
 
+  // 직원용 링크 목록(/api/staff-links) — 메뉴 이름과 주소뿐이라 세션 없이 내준다(직원 Claude 의 조회 연결 프로그램이 읽는다).
+  if (request.nextUrl.pathname === "/api/staff-links") return NextResponse.next({ request });
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
