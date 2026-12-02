@@ -119,14 +119,15 @@ export async function structureResume(raw: {
 
   try {
     const msg = await c.messages.create({
-      model: "claude-3-5-sonnet-latest",
-      max_tokens: 4096,
+      // claude-3-5-sonnet-latest 는 종료된 모델 (KAN-63)
+      model: "claude-sonnet-5-5",
+      max_tokens: 8192,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: USER_TEMPLATE(raw) }],
     });
 
     const text =
-      msg.content[0]?.type === "text" ? msg.content[0].text : "";
+      msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
 
     if (!text) return { ok: false, error: "AI 응답이 비어 있습니다." };
 

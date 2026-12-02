@@ -25,8 +25,10 @@ import {
   type AdmissionSpec,
 } from "./spec-schema";
 
-const MODEL = "claude-sonnet-4-5";
-const MAX_TOKENS = 8192;
+// claude-sonnet-4-5 는 2026-11-30 종료 (KAN-63)
+const MODEL = "claude-sonnet-5-5";
+/** 생각(thinking)도 이 한도에 들어가므로 넉넉히 */
+const MAX_TOKENS = 16000;
 
 /**
  * 시스템 프롬프트 — ephemeral 캐시 대상.
@@ -298,6 +300,7 @@ export async function extractAdmissionSpec(
     response = await client().messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: "low" },
       system: [
         {
           type: "text",

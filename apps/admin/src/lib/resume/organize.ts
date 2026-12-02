@@ -16,8 +16,10 @@ import {
   type ResumeDraftData,
 } from "@/lib/validators";
 
-const MODEL = "claude-sonnet-4-5";
-const MAX_TOKENS = 4096;
+// claude-sonnet-4-5 는 2026-11-30 종료 (KAN-63)
+const MODEL = "claude-sonnet-5-5";
+/** 생각(thinking)도 이 한도에 들어가므로 넉넉히 */
+const MAX_TOKENS = 8192;
 
 const SYSTEM_PROMPT = `당신은 한국에서 요양보호사로 취업하려는 외국인(주로 베트남) 학생의 이력서를 정리합니다.
 학생이 제출한 원본 데이터(JSON)를 받아, 아래 규칙대로 **정돈된 이력서 JSON** 을 출력합니다.
@@ -68,6 +70,7 @@ JSON 만 출력하세요.`;
     const res = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: "low" },
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: userMessage }],
     });

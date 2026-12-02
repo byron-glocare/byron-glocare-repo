@@ -442,7 +442,7 @@ export function ReviewForm({
             type="hidden"
             name="ai_extraction_log"
             value={JSON.stringify({
-              model: "claude-sonnet-4-5",
+              model: "claude-sonnet-5-5",
               confidence: aiLog.confidence,
               usage: aiLog.usage,
               extracted_at: aiLog.extracted_at ?? new Date().toISOString(),

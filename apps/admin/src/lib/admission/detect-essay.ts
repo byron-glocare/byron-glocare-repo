@@ -7,8 +7,10 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-sonnet-4-5";
-const MAX_TOKENS = 1500;
+// claude-sonnet-4-5 는 2026-11-30 종료 (KAN-63)
+const MODEL = "claude-sonnet-5-5";
+/** 생각(thinking)도 이 한도에 들어가므로 넉넉히 */
+const MAX_TOKENS = 4096;
 
 export type DetectedSection = {
   label: string;
@@ -58,6 +60,7 @@ export async function detectEssay(input: {
     response = await client().messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: "low" },
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: userText }],
     });

@@ -16,8 +16,10 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-sonnet-4-5";
-const MAX_TOKENS = 4096;
+// claude-sonnet-4-5 는 2026-11-30 종료 (KAN-63)
+const MODEL = "claude-sonnet-5-5";
+/** 생각(thinking)도 이 한도에 들어가므로 넉넉히 */
+const MAX_TOKENS = 8192;
 
 /** 추출 대상 카탈로그 1개 항목 (정보입력 데이터타입에서 추림) */
 export type ExtractFieldSpec = {
@@ -187,6 +189,7 @@ export async function extractStudentData(input: {
     response = await client().messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: "low" },
       system: [
         { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
       ],
