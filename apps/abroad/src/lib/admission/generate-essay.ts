@@ -41,6 +41,11 @@ const SYSTEM_PROMPT = `당신은 한국 대학에 지원하는 베트남 학생�
    등급은 **문장을 잇는 정도만** 조금 바꿉니다. 낮으면 한 문장에 한두 가지씩 끊어 쓰고, 높으면 관련된 내용을 두 문장 정도 이어 씁니다.
 9. **글자수**: 제한이 있으면 그 안에서. 없으면 질문의 무게에 맞게(대개 400~800자).
 10. **출력**: 답변 본문만. 마크다운·제목·머리말·"답변:" 같은 말 금지.
+11. **지원 학과와 진로**: 학생 본인의 전공·진로·지원 동기는 사용자 메시지의 "지원 학교"에 적힌 학과에 맞춰 쓰세요. 학과 이름만 보고 다른 직업을 짐작하지 마세요.
+   "요양 계열: 예"로 적힌 학과(요양·복지·케어 계열)라면 학생은 **요양보호사**가 되려는 사람입니다.
+   - 학생 본인의 진로·꿈은 "요양보호사", 배우려는 것은 "요양"·"돌봄"·"노인 돌봄"으로 쓰세요.
+   - "간호사", "간호", "간호학", "간병인", "의료인"으로 쓰지 마세요. 자료나 번역된 값에 "간호"라고 적혀 있어도 학생 본인의 진로·전공이면 요양보호사·요양으로 씁니다.
+   - 다만 가족의 직업처럼 학생 본인의 진로가 아닌 사실은 자료에 적힌 그대로 씁니다(예: 어머니가 병원 간호사).
 
 **같은 자료로 쓴 좋은 예 / 나쁜 예**
 자료: 취미는 사진, 고2부터 일러스트 / 성격 차분, 약속 지킴 / 호치민 출생, 중학생 때 다낭 이사 / 부모님 회사원, 여동생 1명
@@ -82,7 +87,43 @@ function levelGuide(age?: number, topik?: string | number | null): string {
   return lines.join("\n");
 }
 
+/** 지원 대학 · 학과 (KAN-67). 학과를 모르면 AI 가 진로를 짐작해 「간호사」로 쓰곤 했다 */
+export type EssayTargetProgram = {
+  university?: string | null;
+  department?: string | null;
+  /** departments.category (예: "care", "care , 요양보호사") */
+  category?: string | null;
+};
+
+/**
+ * 요양 · 복지 · 케어 계열 학과인가. 이 계열 지원자는 요양보호사 과정이다(KAN-67).
+ * 예: k-care, 글로벌 헬스케어과, 글로벌요양복지과, 사회복지과, 노인요양복지학과, 복지학부(요양보호사 양성학과)
+ * 아님: 조선학과, 한국어연수과정
+ */
+export function isCareTrackProgram(p: EssayTargetProgram | null | undefined): boolean {
+  if (!p) return false;
+  const text = `${p.category ?? ""} ${p.department ?? ""}`;
+  return /요양|복지|케어|돌봄|care/i.test(text);
+}
+
+function programLines(p: EssayTargetProgram | null | undefined): string {
+  if (!p || (!p.university && !p.department)) {
+    return "- 지원 학과: 확인 안 됨 — 학생 자료에 적힌 진로만 쓰고, 직업을 짐작해 덧붙이지 마세요.";
+  }
+  const lines: string[] = [];
+  if (p.university) lines.push(`- 대학: ${p.university}`);
+  if (p.department) lines.push(`- 학과: ${p.department}`);
+  lines.push(
+    isCareTrackProgram(p)
+      ? "- 요양 계열: 예 — 학생 본인의 진로는 요양보호사입니다. 간호사·간호학으로 쓰지 마세요."
+      : "- 요양 계열: 아니요"
+  );
+  return lines.join("\n");
+}
+
 export type EssayDraftInput = {
+  /** 지원 대학 · 학과 (KAN-67) */
+  targetProgram?: EssayTargetProgram | null;
   questionKo: string;
   questionVi?: string;
   maxChars?: number;
@@ -138,6 +179,8 @@ export async function generateEssayDraft(
     `# 학생 정보\n` +
     (input.studentName ? `이름: ${input.studentName}\n` : "") +
     levelGuide(input.studentAge, input.topikLevel) +
+    `\n\n# 지원 학교\n` +
+    programLines(input.targetProgram) +
     `\n\n` +
     `# 기초 데이터 (학생이 유학센터에 제공한 정보)\n` +
     factLines +
