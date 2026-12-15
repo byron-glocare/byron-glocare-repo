@@ -39,6 +39,10 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
+  // 네이버 서치어드바이저 사이트 소유 확인. 지우면 확인이 풀린다(KAN-118)
+  verification: {
+    other: { "naver-site-verification": "8f65bdc3ac23ae15af24d527fb75cabaf1209ac6" },
+  },
   title: "GLOCARE — Du học Hàn Quốc có việc làm đảm bảo",
   description:
     "Glocare đồng hành cùng học sinh Việt Nam du học Hàn Quốc — trường đại học, ngành học, hỗ trợ visa, việc làm.",
