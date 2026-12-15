@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { excerpt } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { getDict, getLocale, tr } from "@/lib/i18n";
 import { universityFeatures } from "@/lib/university-features";
@@ -11,6 +13,32 @@ function initials(name: string): string {
   if (words.length === 0) return "—";
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const locale = await getLocale();
+  const { data: u } = await supabase
+    .from("universities")
+    .select("id, name_ko, name_vi, region_ko, region_vi, desc_ko, desc_vi")
+    .eq("id", Number(id))
+    .eq("active", true)
+    .maybeSingle();
+  if (!u) return {};
+
+  const name = locale === "vi" ? (u.name_vi ?? u.name_ko) : u.name_ko;
+  const region = locale === "vi" ? (u.region_vi ?? u.region_ko) : u.region_ko;
+  const desc = locale === "vi" ? (u.desc_vi ?? u.desc_ko) : u.desc_ko;
+  return {
+    title: `${name}${region ? ` (${region})` : ""} — ${tr(locale, "한국 유학", "Du học Hàn Quốc")} | GLOCARE`,
+    ...(desc ? { description: excerpt(desc) } : {}),
+    alternates: { canonical: `/universities/${u.id}` },
+  };
 }
 
 export default async function UniversityDetailPage({

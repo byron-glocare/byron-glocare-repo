@@ -14,6 +14,7 @@ import { Article, LegalPage } from "@/components/legal-page";
 import { COMPANY, companyField } from "@/lib/company";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/refund" },
   title: "취소·환불 규정 | GLOCARE",
   description:
     "글로케어 발급 서류 대행 서비스의 결제 취소 및 환불 기준을 안내합니다.",

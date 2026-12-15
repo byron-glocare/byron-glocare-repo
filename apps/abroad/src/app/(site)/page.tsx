@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { Apply } from "@/components/sections/apply";
 import { Cases } from "@/components/sections/cases";
 import { Centers } from "@/components/sections/centers";
@@ -11,6 +13,8 @@ import { getDict, getLocale } from "@/lib/i18n";
 import { getSectionStrings } from "@/lib/section-strings";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const supabase = await createClient();

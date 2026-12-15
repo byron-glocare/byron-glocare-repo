@@ -2,9 +2,13 @@ import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/server";
 import { getDict, getLocale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 import { universityFeatures } from "@/lib/university-features";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () =>
+  pageMeta("/universities", "nav.universities", "section.universities.desc");
 
 /** 대학 이름 이니셜 2자 — 로고가 없을 때. 이모지는 쓰지 않는다. */
 function initials(name: string): string {

@@ -1,7 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { getDict, getLocale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () =>
+  pageMeta("/cases", "nav.cases", "section.cases.desc");
 
 export default async function CasesPage() {
   const supabase = await createClient();

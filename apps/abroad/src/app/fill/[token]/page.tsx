@@ -4,6 +4,8 @@
  *   파일/서명/파생 항목은 제외(센터에서 처리) — 텍스트성 항목 위주.
  */
 
+import type { Metadata } from "next";
+
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   formFileAppliesTo,
@@ -12,6 +14,9 @@ import {
 import { PublicDataEditor, type PublicFieldMeta } from "./public-data-editor";
 
 export const dynamic = "force-dynamic";
+
+// 검색에 내지 않는 화면
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 type SP = { lang?: string };
 

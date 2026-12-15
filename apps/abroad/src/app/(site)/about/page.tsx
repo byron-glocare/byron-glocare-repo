@@ -1,8 +1,12 @@
 import { PartnerForm } from "@/components/sections/partner-form";
 import { createClient } from "@/lib/supabase/server";
 import { getLocale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () =>
+  pageMeta("/about", "nav.about");
 
 const aboutStrings = {
   ko: {

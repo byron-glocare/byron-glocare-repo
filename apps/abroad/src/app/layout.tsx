@@ -12,6 +12,7 @@ import { Toaster } from "sonner";
 import "./globals.css";
 
 import { getLocale } from "@/lib/i18n";
+import { SITE_ORIGIN } from "@/lib/site";
 
 /* 디자인 시스템 폰트 — 본문·제목·UI 전체는 Be Vietnam Pro(한글 구간은 Noto Sans KR),
    자리수를 세는 숫자(전화번호·금액·통계)만 JetBrains Mono. 세리프는 쓰지 않는다. */
@@ -37,6 +38,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
   title: "GLOCARE — Du học Hàn Quốc có việc làm đảm bảo",
   description:
     "Glocare đồng hành cùng học sinh Việt Nam du học Hàn Quốc — trường đại học, ngành học, hỗ trợ visa, việc làm.",

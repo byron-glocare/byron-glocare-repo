@@ -23,7 +23,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const p = productBySlug(slug);
   if (!p) return { title: "서비스 안내 | GLOCARE" };
-  return { title: `${p.name} | GLOCARE`, description: p.tagline };
+  return {
+    title: `${p.name} | GLOCARE`,
+    description: p.tagline,
+    alternates: { canonical: `/service/${p.slug}` },
+  };
 }
 
 export default async function ServiceDetailPage({

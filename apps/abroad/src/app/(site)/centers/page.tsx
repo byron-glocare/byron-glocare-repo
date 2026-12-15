@@ -1,7 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { getDict, getLocale } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () =>
+  pageMeta("/centers", "nav.centers", "section.centers.desc");
 
 /** 센터 이름 이니셜 2자 — 국기 이모지 대체. */
 function initials(name: string): string {

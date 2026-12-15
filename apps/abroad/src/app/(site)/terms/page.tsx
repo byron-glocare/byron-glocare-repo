@@ -10,6 +10,7 @@ import { Article, LegalPage } from "@/components/legal-page";
 import { COMPANY, companyField } from "@/lib/company";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: "이용약관 | GLOCARE",
   description: "글로케어 서비스 이용약관입니다.",
 };

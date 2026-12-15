@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { verifyStudentSession } from "@/lib/student/dal";
@@ -7,6 +8,9 @@ import { StudentLogout } from "./logout-button";
 import { StudentNav } from "./student-nav";
 
 export const dynamic = "force-dynamic";
+
+// 검색에 내지 않는 화면
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
  * 학생 포털 셸 — 공개 사이트와 같은 디자인 시스템 골격.

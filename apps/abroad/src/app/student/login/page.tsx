@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { getLocale, tr } from "@/lib/i18n";
@@ -7,6 +8,9 @@ import { redirect } from "next/navigation";
 import { StudentLoginButtons } from "./login-buttons";
 
 export const dynamic = "force-dynamic";
+
+// 검색에 내지 않는 화면
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function StudentLoginPage() {
   // 이미 로그인 + 학생행 있으면 대시보드로

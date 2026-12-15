@@ -9,6 +9,7 @@ import { Article, LegalPage } from "@/components/legal-page";
 import { COMPANY } from "@/lib/company";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: "개인정보처리방침 | GLOCARE",
   description: "글로케어의 개인정보 수집·이용·보관에 관한 방침입니다.",
 };

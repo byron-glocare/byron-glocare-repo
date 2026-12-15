@@ -15,6 +15,7 @@ import { PRODUCT_LIST, won, type ProductKey } from "@/lib/products";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/service" },
   title: "서비스 안내 | GLOCARE",
   description:
     "한국 유학 서류 발급 대행과 유학 준비 종합 컨설팅 서비스의 구성과 금액을 안내합니다.",
