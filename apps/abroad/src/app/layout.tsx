@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   // 네이버 서치어드바이저 사이트 소유 확인. 지우면 확인이 풀린다(KAN-118)
   verification: {
-    other: { "naver-site-verification": "8f65bdc3ac23ae15af24d527fb75cabaf1209ac6" },
+    other: { "naver-site-verification": "5f14007e71b1aaf1d4e1c1bde1501b122d5d952b" },
   },
   title: "GLOCARE — Du học Hàn Quốc có việc làm đảm bảo",
   description:
