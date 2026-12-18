@@ -18,6 +18,8 @@ import { StudentCloseButton } from "./student-close-button";
 import { docProgress, fetchStudentDocStatus } from "@/lib/admission/call-student-documents";
 import { termLabelKo } from "@/lib/study/term-label";
 import { DocPreviewProvider, PreviewButton, type PreviewDoc } from "./doc-preview";
+import { StudentSettlementCard } from "@/components/student-settlement-editor";
+import { SETTLEMENT_SELECT, settlementFromRow } from "@/lib/study/student-settlement";
 
 export const dynamic = "force-dynamic";
 
@@ -290,6 +292,13 @@ export default async function ManagedStudentDetailPage({
     { label: "등록일", value: formatDateTime(student.created_at) },
   ];
 
+  // 정산(KAN-137) — 학생당 1줄. 줄이 없으면 기본 금액. 테이블이 아직 없으면(0087 미실행) 카드에 알린다.
+  const { data: settlementRow, error: settlementError } = await admin
+    .from("study_student_settlements")
+    .select(SETTLEMENT_SELECT)
+    .eq("student_id", id)
+    .maybeSingle();
+
   const docMap = await docStatusPromise;
   const docStatus = docMap ? docMap.get(id) ?? { studentId: id, applications: [] } : null;
   const docApps = docStatus?.applications ?? [];
@@ -351,6 +360,25 @@ export default async function ManagedStudentDetailPage({
                 </dd>
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">정산</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {settlementError ? (
+              <p className="text-sm text-destructive">
+                정산 정보를 불러오지 못했습니다: {settlementError.message}
+              </p>
+            ) : (
+              <StudentSettlementCard
+                studentId={id}
+                initial={settlementFromRow(settlementRow)}
+                saved={!!settlementRow}
+              />
+            )}
           </CardContent>
         </Card>
 

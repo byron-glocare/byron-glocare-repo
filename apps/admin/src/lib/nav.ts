@@ -71,6 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/study-centers", label: "유학센터", icon: Building2 },
       { href: "/study-cases", label: "사례", icon: Film },
       { href: "/study-channels", label: "SNS", icon: Radio },
+      { href: "/student-settlements", label: "학생 정산", icon: Receipt },
       { href: "/study-invoices", label: "정산", icon: FileText },
       { href: "/pricing-plans", label: "유학센터 상품", icon: DollarSign },
       { href: "/issuance-orders", label: "발급 대행 (개발중)", icon: Receipt },

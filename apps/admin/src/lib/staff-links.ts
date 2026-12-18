@@ -20,7 +20,7 @@ export const DETAILS: readonly DetailLink[] = [
     key: "student",
     label: "유학생 상세",
     path: "/managed-students/{student_id}",
-    use: "한 유학생의 연락처 · 생년월일 · 여권 · 올린 서류를 보거나, 정보 · 지원 · 서류를 고칠 때",
+    use: "한 유학생의 연락처 · 생년월일 · 여권 · 올린 서류를 보거나, 정보 · 지원 · 서류 · 정산(예약금 · 잔금 · 대행비 · 매출)을 고칠 때",
   },
   {
     key: "university",

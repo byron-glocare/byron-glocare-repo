@@ -1314,6 +1314,51 @@ export type Database = {
         ];
       };
 
+      /** 유학생 정산 — 학생당 1줄. 예약금 · 잔금 · 대행비 · 매출의 금액(원)과 날짜. 0087, KAN-137 */
+      study_student_settlements: {
+        Row: {
+          student_id: string;
+          deposit_amount: number;
+          deposit_date: string | null;
+          balance_amount: number;
+          balance_date: string | null;
+          agency_fee_amount: number;
+          agency_fee_date: string | null;
+          revenue_amount: number;
+          revenue_date: string | null;
+          memo: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          student_id: string;
+          deposit_amount?: number;
+          deposit_date?: string | null;
+          balance_amount?: number;
+          balance_date?: string | null;
+          agency_fee_amount?: number;
+          agency_fee_date?: string | null;
+          revenue_amount?: number;
+          revenue_date?: string | null;
+          memo?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<
+          Database["public"]["Tables"]["study_student_settlements"]["Insert"]
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "study_student_settlements_student_id_fkey";
+            columns: ["student_id"];
+            referencedRelation: "study_managed_students";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+
       study_university_requests: {
         Row: {
           id: string;
