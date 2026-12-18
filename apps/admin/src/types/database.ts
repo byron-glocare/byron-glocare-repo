@@ -1318,30 +1318,24 @@ export type Database = {
       study_student_settlements: {
         Row: {
           student_id: string;
-          deposit_amount: number;
-          deposit_date: string | null;
-          balance_amount: number;
-          balance_date: string | null;
+          service_amount: number;
+          payments: { date: string; amount: number }[];
           agency_fee_amount: number;
-          agency_fee_date: string | null;
           revenue_amount: number;
           revenue_date: string | null;
-          memo: string | null;
+          revenue_memo: string | null;
           updated_by: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           student_id: string;
-          deposit_amount?: number;
-          deposit_date?: string | null;
-          balance_amount?: number;
-          balance_date?: string | null;
+          service_amount?: number;
+          payments?: { date: string; amount: number }[];
           agency_fee_amount?: number;
-          agency_fee_date?: string | null;
           revenue_amount?: number;
           revenue_date?: string | null;
-          memo?: string | null;
+          revenue_memo?: string | null;
           updated_by?: string | null;
           created_at?: string;
           updated_at?: string;

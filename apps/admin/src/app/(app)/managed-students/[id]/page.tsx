@@ -292,7 +292,7 @@ export default async function ManagedStudentDetailPage({
     { label: "등록일", value: formatDateTime(student.created_at) },
   ];
 
-  // 정산(KAN-137) — 학생당 1줄. 줄이 없으면 기본 금액. 테이블이 아직 없으면(0087 미실행) 카드에 알린다.
+  // 정산(KAN-137 · KAN-140) — 학생당 1줄. 줄이 없으면 기본 금액. 칸이 아직 없으면(0088 미실행) 카드에 알린다.
   const { data: settlementRow, error: settlementError } = await admin
     .from("study_student_settlements")
     .select(SETTLEMENT_SELECT)
@@ -363,24 +363,24 @@ export default async function ManagedStudentDetailPage({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">정산</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {settlementError ? (
+        {settlementError ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">정산</CardTitle>
+            </CardHeader>
+            <CardContent>
               <p className="text-sm text-destructive">
                 정산 정보를 불러오지 못했습니다: {settlementError.message}
               </p>
-            ) : (
-              <StudentSettlementCard
-                studentId={id}
-                initial={settlementFromRow(settlementRow)}
-                saved={!!settlementRow}
-              />
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        ) : (
+          <StudentSettlementCard
+            studentId={id}
+            initial={settlementFromRow(settlementRow)}
+            saved={!!settlementRow}
+          />
+        )}
 
         <Card>
           <CardHeader>

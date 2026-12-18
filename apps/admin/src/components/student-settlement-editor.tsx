@@ -1,128 +1,64 @@
 "use client";
 
 /**
- * 유학생 정산 편집 (KAN-137) — 예약금 · 잔금 · 대행비 · 매출의 금액 · 날짜.
- *   StudentSettlementCard : 학생 상세의 「정산」 카드 (메모 포함)
- *   StudentSettlementRow  : /student-settlements 목록의 한 줄 (같은 칸에서 바로 고침, 메모는 그대로 둔다)
- * 저장은 saveStudentSettlementAction 하나를 같이 쓴다.
+ * 유학생 정산 카드 (KAN-137 → KAN-140 다시 짬) — 학생 상세의 「정산」 카드.
+ *   서비스 금액 · 입금 내역(여러 줄) · 대행비 · 매출 신고액(날짜 · 메모)을 고치고 한 번에 저장한다.
+ *   머리에 입금 합계 / 서비스 금액 · 남은 금액.
  */
 
-import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { saveStudentSettlementAction } from "@/app/(app)/student-settlements/actions";
 import {
-  SETTLEMENT_ITEMS,
+  MAX_PAYMENTS,
   parseAmount,
-  settlementSummary,
-  type SettlementItemKey,
+  remainLabel,
+  type SettlementInput,
   type StudentSettlement,
 } from "@/lib/study/student-settlement";
 
-type Draft = Record<`${SettlementItemKey}_amount` | `${SettlementItemKey}_date` | "memo", string>;
+type PaymentDraft = { key: number; date: string; amount: string };
+type Draft = Omit<SettlementInput, "payments"> & { payments: PaymentDraft[] };
 
+const fmt = (n: number) => n.toLocaleString("ko-KR");
+
+/** 처음 줄 key 는 1..n — 새 줄은 keyRef 로 n+1 부터 */
 function toDraft(s: StudentSettlement): Draft {
   return {
-    deposit_amount: s.deposit_amount.toLocaleString("ko-KR"),
-    deposit_date: s.deposit_date ?? "",
-    balance_amount: s.balance_amount.toLocaleString("ko-KR"),
-    balance_date: s.balance_date ?? "",
-    agency_fee_amount: s.agency_fee_amount.toLocaleString("ko-KR"),
-    agency_fee_date: s.agency_fee_date ?? "",
-    revenue_amount: s.revenue_amount.toLocaleString("ko-KR"),
+    service_amount: fmt(s.service_amount),
+    payments: s.payments.map((p, i) => ({ key: i + 1, date: p.date, amount: fmt(p.amount) })),
+    agency_fee_amount: fmt(s.agency_fee_amount),
+    revenue_amount: fmt(s.revenue_amount),
     revenue_date: s.revenue_date ?? "",
-    memo: s.memo ?? "",
+    revenue_memo: s.revenue_memo ?? "",
   };
 }
 
-/** 입력 중인 값으로 합계 계산 — 금액이 잘못 들어간 칸은 0 으로 보고 invalid 표시 */
-function draftNumbers(d: Draft): { settlement: StudentSettlement; invalid: Set<SettlementItemKey> } {
-  const invalid = new Set<SettlementItemKey>();
-  const amt = (k: SettlementItemKey) => {
-    const n = parseAmount(d[`${k}_amount` as const]);
-    if (n == null) invalid.add(k);
-    return n ?? 0;
-  };
-  return {
-    settlement: {
-      deposit_amount: amt("deposit"),
-      deposit_date: d.deposit_date || null,
-      balance_amount: amt("balance"),
-      balance_date: d.balance_date || null,
-      agency_fee_amount: amt("agency_fee"),
-      agency_fee_date: d.agency_fee_date || null,
-      revenue_amount: amt("revenue"),
-      revenue_date: d.revenue_date || null,
-      memo: d.memo || null,
-    },
-    invalid,
-  };
+/** 저장된 값과 비교할 때 줄 key 는 빼고 본다 */
+function signature(d: Draft): string {
+  return JSON.stringify({ ...d, payments: d.payments.map(({ date, amount }) => ({ date, amount })) });
 }
 
-function useSettlementDraft(studentId: string, initial: StudentSettlement) {
-  const [saved, setSaved] = useState<Draft>(() => toDraft(initial));
-  const [draft, setDraft] = useState<Draft>(saved);
-  const [pending, start] = useTransition();
-  const dirty = useMemo(() => (Object.keys(draft) as (keyof Draft)[]).some((k) => draft[k] !== saved[k]), [draft, saved]);
-  const { settlement, invalid } = useMemo(() => draftNumbers(draft), [draft]);
-  const summary = settlementSummary(settlement);
-
-  const set = (k: keyof Draft, v: string) => setDraft((d) => ({ ...d, [k]: v }));
-  /** 금액 칸을 떠날 때 쉼표 붙여 보기 좋게 */
-  const tidyAmount = (k: SettlementItemKey) => {
-    const n = parseAmount(draft[`${k}_amount` as const]);
-    if (n != null) set(`${k}_amount` as const, n.toLocaleString("ko-KR"));
-  };
-  const save = () =>
-    start(async () => {
-      const res = await saveStudentSettlementAction(studentId, draft);
-      if (res.ok) {
-        const next = { ...draft };
-        for (const it of SETTLEMENT_ITEMS) {
-          const n = parseAmount(next[`${it.key}_amount` as const]);
-          if (n != null) next[`${it.key}_amount` as const] = n.toLocaleString("ko-KR");
-        }
-        next.memo = next.memo.trim();
-        setDraft(next);
-        setSaved(next);
-        toast.success("정산을 저장했습니다.");
-      } else {
-        toast.error("저장하지 못했습니다", { description: res.error });
-      }
-    });
-  const reset = () => setDraft(saved);
-
-  return { draft, set, tidyAmount, dirty, pending, save, reset, summary, invalid };
+function todayLocal(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function won(n: number): string {
-  return `${n.toLocaleString("ko-KR")}원`;
+/** 금액 칸을 떠날 때 쉼표 붙여 보기 좋게 — 숫자가 아니면 그대로 */
+function tidy(v: string): string {
+  const n = parseAmount(v);
+  return n == null ? v : fmt(n);
 }
 
-function SummaryLine({ summary }: { summary: ReturnType<typeof settlementSummary> }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      <span>
-        받은 돈(예약금+잔금) <b>{won(summary.received)}</b>
-      </span>
-      <span>
-        나눈 돈(대행비+매출) <b>{won(summary.split)}</b>
-      </span>
-      {summary.diff !== 0 ? (
-        <span className="text-amber-600 dark:text-amber-400">
-          두 합이 {won(Math.abs(summary.diff))} 다릅니다 ({summary.diff > 0 ? "받은 돈이 많음" : "나눈 돈이 많음"})
-        </span>
-      ) : null}
-    </div>
-  );
-}
+const labelClass = "text-sm leading-8 text-muted-foreground";
+const amountClass = "w-40 text-right tabular-nums";
+const dateClass = "w-40";
 
-/** 학생 상세의 「정산」 카드 본문 */
 export function StudentSettlementCard({
   studentId,
   initial,
@@ -133,135 +69,206 @@ export function StudentSettlementCard({
   /** DB 에 줄이 있는가 — 없으면 기본 금액을 보여 주는 중 */
   saved: boolean;
 }) {
-  const e = useSettlementDraft(studentId, initial);
-  return (
-    <div className="space-y-4">
-      {!saved ? (
-        <p className="text-xs text-muted-foreground">
-          아직 저장한 적 없음 — 기본 금액(각 15만원)을 보여 줍니다. 날짜가 비어 있으면 아직입니다.
-        </p>
-      ) : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {SETTLEMENT_ITEMS.map((it) => (
-          <div key={it.key} className="rounded-lg border p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">{it.label}</span>
-              <span className="text-xs text-muted-foreground">
-                {e.draft[`${it.key}_date` as const] ? "완료" : "아직"}
-              </span>
-            </div>
-            <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-xs text-muted-foreground">
-              금액(원)
-              <Input
-                inputMode="numeric"
-                value={e.draft[`${it.key}_amount` as const]}
-                aria-invalid={e.invalid.has(it.key) || undefined}
-                onChange={(ev) => e.set(`${it.key}_amount` as const, ev.target.value)}
-                onBlur={() => e.tidyAmount(it.key)}
-                className="text-right"
-              />
-            </label>
-            <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-xs text-muted-foreground">
-              {it.dateLabel}
-              <Input
-                type="date"
-                value={e.draft[`${it.key}_date` as const]}
-                onChange={(ev) => e.set(`${it.key}_date` as const, ev.target.value)}
-              />
-            </label>
-          </div>
-        ))}
-      </div>
-      <label className="block space-y-1 text-xs text-muted-foreground">
-        메모
-        <Textarea
-          value={e.draft.memo}
-          onChange={(ev) => e.set("memo", ev.target.value)}
-          rows={2}
-          maxLength={1000}
-          placeholder="예: 잔금 두 번에 나눠 받음"
-        />
-      </label>
-      <SummaryLine summary={e.summary} />
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={!e.dirty || e.pending} onClick={e.reset}>
-          되돌리기
-        </Button>
-        <Button type="button" size="sm" disabled={!e.dirty || e.pending || e.invalid.size > 0} onClick={e.save}>
-          {e.pending ? "저장 중…" : "저장"}
-        </Button>
-      </div>
-    </div>
-  );
-}
+  const keyRef = useRef(initial.payments.length);
+  const nextKey = () => ++keyRef.current;
+  const [savedDraft, setSavedDraft] = useState<Draft>(() => toDraft(initial));
+  const [draft, setDraft] = useState<Draft>(savedDraft);
+  const [everSaved, setEverSaved] = useState(saved);
+  const [pending, start] = useTransition();
 
-/** /student-settlements 목록의 한 줄 */
-export function StudentSettlementRow({
-  studentId,
-  name,
-  centerName,
-  closed,
-  initial,
-}: {
-  studentId: string;
-  name: string;
-  centerName: string;
-  closed: boolean;
-  initial: StudentSettlement;
-}) {
-  const e = useSettlementDraft(studentId, initial);
+  const dirty = useMemo(() => signature(draft) !== signature(savedDraft), [draft, savedDraft]);
+  const service = parseAmount(draft.service_amount);
+  const paid = draft.payments.reduce((a, p) => a + (parseAmount(p.amount) ?? 0), 0);
+  const remain = (service ?? 0) - paid;
+
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const setPayment = (key: number, patch: Partial<PaymentDraft>) =>
+    setDraft((d) => ({ ...d, payments: d.payments.map((p) => (p.key === key ? { ...p, ...patch } : p)) }));
+  const addPayment = () =>
+    setDraft((d) => ({ ...d, payments: [...d.payments, { key: nextKey(), date: todayLocal(), amount: "" }] }));
+  const removePayment = (key: number) =>
+    setDraft((d) => ({ ...d, payments: d.payments.filter((p) => p.key !== key) }));
+
+  const save = () =>
+    start(async () => {
+      const res = await saveStudentSettlementAction(studentId, {
+        ...draft,
+        payments: draft.payments.map(({ date, amount }) => ({ date, amount })),
+      });
+      if (!res.ok) {
+        toast.error("저장하지 못했습니다", { description: res.error });
+        return;
+      }
+      // 서버가 저장한 모양(다 빈 줄 버림 · 날짜 순 · 쉼표)으로 맞춘다
+      const next: Draft = {
+        service_amount: tidy(draft.service_amount),
+        payments: draft.payments
+          .filter((p) => p.date.trim() || p.amount.trim())
+          .map((p) => ({ ...p, amount: tidy(p.amount) }))
+          .sort((a, b) => a.date.localeCompare(b.date)),
+        agency_fee_amount: tidy(draft.agency_fee_amount),
+        revenue_amount: tidy(draft.revenue_amount),
+        revenue_date: draft.revenue_date,
+        revenue_memo: draft.revenue_memo.trim(),
+      };
+      setDraft(next);
+      setSavedDraft(next);
+      setEverSaved(true);
+      toast.success("정산을 저장했습니다.");
+    });
+
+  const remainClass =
+    remain > 0 ? "text-muted-foreground" : remain < 0 ? "text-amber-600 dark:text-amber-400" : "text-success";
+
   return (
-    <TableRow className={e.dirty ? "bg-amber-50/60 dark:bg-amber-950/20" : undefined}>
-      <TableCell className="align-top">
-        <Link href={`/managed-students/${studentId}`} className="font-medium hover:underline">
-          {name}
-        </Link>
-        {closed ? <span className="ml-1 text-xs text-muted-foreground">(종료)</span> : null}
-        <div className="mt-0.5 text-xs text-muted-foreground">{centerName}</div>
-      </TableCell>
-      {SETTLEMENT_ITEMS.map((it) => (
-        <TableCell key={it.key} className="align-top">
-          <div className="w-32 space-y-1">
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">정산</CardTitle>
+        <CardAction className="text-sm tabular-nums text-muted-foreground">
+          입금 {fmt(paid)} / {service == null ? "—" : fmt(service)}원 ·{" "}
+          <span className={remainClass}>{remainLabel(remain)}</span>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {!everSaved ? (
+          <p className="text-xs text-muted-foreground">아직 저장한 적 없음 — 기본 금액을 보여 줍니다.</p>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-start">
+          <label htmlFor={`settle-service-${studentId}`} className={labelClass}>
+            서비스 금액
+          </label>
+          <div className="flex items-center gap-1.5">
             <Input
+              id={`settle-service-${studentId}`}
               inputMode="numeric"
-              aria-label={`${it.label} 금액`}
-              value={e.draft[`${it.key}_amount` as const]}
-              aria-invalid={e.invalid.has(it.key) || undefined}
-              onChange={(ev) => e.set(`${it.key}_amount` as const, ev.target.value)}
-              onBlur={() => e.tidyAmount(it.key)}
-              className="h-7 text-right"
+              value={draft.service_amount}
+              aria-invalid={service == null || undefined}
+              onChange={(ev) => set("service_amount", ev.target.value)}
+              onBlur={() => set("service_amount", tidy(draft.service_amount))}
+              className={amountClass}
             />
+            <span className="text-sm text-muted-foreground">원</span>
+          </div>
+
+          <span className={labelClass}>입금 내역</span>
+          <div className="space-y-2">
+            {draft.payments.length === 0 ? (
+              <p className={labelClass}>아직 입금이 없습니다.</p>
+            ) : (
+              draft.payments.map((p, i) => {
+                const bad = p.amount.trim() !== "" && !parseAmount(p.amount);
+                return (
+                  <div key={p.key} className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                      type="date"
+                      aria-label={`입금 ${i + 1} 날짜`}
+                      value={p.date}
+                      onChange={(ev) => setPayment(p.key, { date: ev.target.value })}
+                      className={dateClass}
+                    />
+                    <Input
+                      inputMode="numeric"
+                      aria-label={`입금 ${i + 1} 금액`}
+                      placeholder="금액"
+                      value={p.amount}
+                      aria-invalid={bad || undefined}
+                      onChange={(ev) => setPayment(p.key, { amount: ev.target.value })}
+                      onBlur={() => setPayment(p.key, { amount: tidy(p.amount) })}
+                      className={amountClass}
+                    />
+                    <span className="text-sm text-muted-foreground">원</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`입금 ${i + 1} 지우기`}
+                      onClick={() => removePayment(p.key)}
+                    >
+                      <X className="text-muted-foreground" />
+                    </Button>
+                  </div>
+                );
+              })
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addPayment}
+              disabled={draft.payments.length >= MAX_PAYMENTS}
+            >
+              <Plus />
+              입금 추가
+            </Button>
+          </div>
+
+          <div className="border-t sm:col-span-2" />
+
+          <label htmlFor={`settle-agency-${studentId}`} className={labelClass}>
+            대행비
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Input
+              id={`settle-agency-${studentId}`}
+              inputMode="numeric"
+              value={draft.agency_fee_amount}
+              aria-invalid={parseAmount(draft.agency_fee_amount) == null || undefined}
+              onChange={(ev) => set("agency_fee_amount", ev.target.value)}
+              onBlur={() => set("agency_fee_amount", tidy(draft.agency_fee_amount))}
+              className={amountClass}
+            />
+            <span className="text-sm text-muted-foreground">원</span>
+            <span className="ml-2 text-xs text-muted-foreground">유학센터 서류 발급 대행비</span>
+          </div>
+
+          <label htmlFor={`settle-revenue-${studentId}`} className={labelClass}>
+            매출 신고액
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Input
+              id={`settle-revenue-${studentId}`}
+              inputMode="numeric"
+              value={draft.revenue_amount}
+              aria-invalid={parseAmount(draft.revenue_amount) == null || undefined}
+              onChange={(ev) => set("revenue_amount", ev.target.value)}
+              onBlur={() => set("revenue_amount", tidy(draft.revenue_amount))}
+              className={amountClass}
+            />
+            <span className="text-sm text-muted-foreground">원</span>
             <Input
               type="date"
-              aria-label={`${it.label} ${it.dateLabel}`}
-              title={it.dateLabel}
-              value={e.draft[`${it.key}_date` as const]}
-              onChange={(ev) => e.set(`${it.key}_date` as const, ev.target.value)}
-              className="h-7 text-xs"
+              aria-label="매출 신고 날짜"
+              value={draft.revenue_date}
+              onChange={(ev) => set("revenue_date", ev.target.value)}
+              className={`${dateClass} sm:ml-2`}
+            />
+            <Input
+              aria-label="매출 신고 메모"
+              placeholder="메모"
+              maxLength={1000}
+              value={draft.revenue_memo}
+              onChange={(ev) => set("revenue_memo", ev.target.value)}
+              className="min-w-40 flex-1"
             />
           </div>
-        </TableCell>
-      ))}
-      <TableCell className="align-top text-xs">
-        {e.summary.diff !== 0 ? (
-          <span className="text-amber-600 dark:text-amber-400">합 {won(Math.abs(e.summary.diff))} 차이</span>
-        ) : e.summary.pending > 0 ? (
-          <span className="text-muted-foreground">날짜 빔 {e.summary.pending}</span>
-        ) : (
-          <span className="text-success">완료</span>
-        )}
-      </TableCell>
-      <TableCell className="align-top text-right">
-        <Button
-          type="button"
-          size="sm"
-          variant={e.dirty ? "default" : "outline"}
-          disabled={!e.dirty || e.pending || e.invalid.size > 0}
-          onClick={e.save}
-        >
-          {e.pending ? "저장 중…" : "저장"}
-        </Button>
-      </TableCell>
-    </TableRow>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!dirty || pending}
+            onClick={() => setDraft(savedDraft)}
+          >
+            되돌리기
+          </Button>
+          <Button type="button" size="sm" disabled={!dirty || pending} onClick={save}>
+            {pending ? "저장 중…" : "저장"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
