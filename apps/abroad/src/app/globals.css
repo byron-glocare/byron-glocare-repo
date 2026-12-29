@@ -46,7 +46,7 @@
 
   /* type */
   --gc-font: var(--font-be-vietnam), var(--font-noto-kr), -apple-system, system-ui, sans-serif;
-  --gc-font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+  --gc-font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, "SFMono-Regular", monospace;
 
   --gc-display: 800 52px/1.14 var(--gc-font);
   --gc-h2:      700 34px/1.22 var(--gc-font);
