@@ -250,6 +250,20 @@ export function tr(locale: Locale, ko: string, vi: string): string {
 }
 
 /**
+ * 한국어 · 베트남어 이름을 나란히 보일 때의 순서.
+ *   main = 화면 언어의 이름(굵게), sub = 다른 언어의 이름(흐리게).
+ *   베트남어 이름이 없으면 한국어가 main 이고 sub 는 없다.
+ */
+export function namePair(
+  locale: Locale,
+  ko: string,
+  vi: string | null | undefined
+): { main: string; sub: string | null } {
+  if (!vi) return { main: ko, sub: null };
+  return locale === "vi" ? { main: vi, sub: ko } : { main: ko, sub: vi };
+}
+
+/**
  * 서버 액션의 오류 문구용 — 그 자리에서 화면 언어를 읽어 고른다.
  *
  * 액션은 요청마다 실행되므로 여기서 읽으면 된다. 함수 앞에 locale 을 따로

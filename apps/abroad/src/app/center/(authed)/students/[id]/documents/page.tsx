@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 
 import { verifyCenterSession } from "@/lib/center/dal";
 import { createCenterClient } from "@/lib/supabase/center";
-import { getLocale, tr, type Locale } from "@/lib/i18n";
+import { getLocale, namePair, tr, type Locale } from "@/lib/i18n";
 import { docUploadKey } from "@/lib/admission/classify-documents";
 import { loadDocumentGroups } from "@/lib/admission/student-documents";
 
@@ -119,6 +119,7 @@ export default async function DocumentsPage({
                 <ul className="divide-y divide-slate-100">
                   {g.issued.map((it) => {
                     const nota = notarizationLabel(locale, it.notarization);
+                    const name = namePair(locale, it.name_ko, it.name_vi);
                     return (
                       <li
                         key={it.shareKey}
@@ -127,11 +128,11 @@ export default async function DocumentsPage({
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-slate-900">
-                              {it.name_ko}
+                              {name.main}
                             </span>
-                            {it.name_vi ? (
+                            {name.sub ? (
                               <span className="text-xs text-slate-500">
-                                {it.name_vi}
+                                {name.sub}
                               </span>
                             ) : null}
                             {!it.required ? (
@@ -215,14 +216,15 @@ export default async function DocumentsPage({
                 <ul className="divide-y divide-slate-100">
                   {g.formDocs.map((d) => {
                     const nota = notarizationLabel(locale, d.notarization);
+                    const name = namePair(locale, d.name_ko, d.name_vi);
                     return (
                       <li key={docUploadKey(d)} className="py-2 first:pt-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium text-slate-900">
-                            {d.name_ko}
+                            {name.main}
                           </span>
-                          {d.name_vi ? (
-                            <span className="text-xs text-slate-500">{d.name_vi}</span>
+                          {name.sub ? (
+                            <span className="text-xs text-slate-500">{name.sub}</span>
                           ) : null}
                         </div>
                         {nota ? (

@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import { verifyStudentSession } from "@/lib/student/dal";
 import { createClient } from "@/lib/supabase/server";
-import { getLocale, tr, type Locale } from "@/lib/i18n";
+import { getLocale, namePair, tr, type Locale } from "@/lib/i18n";
 import { docUploadKey } from "@/lib/admission/classify-documents";
 import { loadDocumentGroups } from "@/lib/admission/student-documents";
 
@@ -110,6 +110,7 @@ export default async function StudentDocumentsPage() {
                 <ul className="divide-y divide-line-soft">
                   {g.issued.map((it) => {
                     const nota = notarizationLabel(locale, it.notarization);
+                    const name = namePair(locale, it.name_ko, it.name_vi);
                     return (
                       <li
                         key={it.shareKey}
@@ -118,11 +119,11 @@ export default async function StudentDocumentsPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-ink">
-                              {it.name_ko}
+                              {name.main}
                             </span>
-                            {it.name_vi ? (
+                            {name.sub ? (
                               <span className="text-xs text-ink-light">
-                                {it.name_vi}
+                                {name.sub}
                               </span>
                             ) : null}
                             {!it.required ? (
@@ -197,18 +198,21 @@ export default async function StudentDocumentsPage() {
                 </p>
               ) : (
                 <ul className="mt-1 divide-y divide-line-soft">
-                  {g.formDocs.map((d) => (
-                    <li key={docUploadKey(d)} className="py-2 first:pt-0">
-                      <span className="text-sm font-medium text-ink">
-                        {d.name_ko}
-                      </span>
-                      {d.name_vi ? (
-                        <span className="ml-2 text-xs text-ink-light">
-                          {d.name_vi}
+                  {g.formDocs.map((d) => {
+                    const name = namePair(locale, d.name_ko, d.name_vi);
+                    return (
+                      <li key={docUploadKey(d)} className="py-2 first:pt-0">
+                        <span className="text-sm font-medium text-ink">
+                          {name.main}
                         </span>
-                      ) : null}
-                    </li>
-                  ))}
+                        {name.sub ? (
+                          <span className="ml-2 text-xs text-ink-light">
+                            {name.sub}
+                          </span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
